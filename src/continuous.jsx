@@ -1,191 +1,389 @@
 import { Math } from './Math.jsx';
+import { Key, Note } from './note-parts.jsx';
 
 const m = (tex) => <Math tex={tex} />;
 const d = (tex) => <Math tex={tex} display />;
 const t = String.raw;
 
+function BirthDeathDiagram() {
+  const nodes = [
+    { x: 40, label: '0' },
+    { x: 130, label: '1' },
+    { x: 220, label: '2' },
+    { x: 420, label: 'n−1' },
+    { x: 520, label: 'n' },
+  ];
+  const links = [
+    { a: 40, b: 130, up: ['λ', '0'], down: ['μ', '1'] },
+    { a: 130, b: 220, up: ['λ', '1'], down: ['μ', '2'] },
+    { a: 420, b: 520, up: ['λ', 'n−1'], down: ['μ', 'n'] },
+  ];
+  const tails = [
+    { a: 220, up: ['λ', '2'], down: ['μ', '3'], right: true },
+    { a: 420, up: ['λ', 'n−2'], down: ['μ', 'n−1'], right: false },
+    { a: 520, up: ['λ', 'n'], down: ['μ', 'n+1'], right: true },
+  ];
+  const label = ([s, sub], x, y) => (
+    <text x={x} y={y} fontSize="15" textAnchor="middle" fill="var(--ink)" fontStyle="italic">{s}<tspan fontSize="10.5" dy="4">{sub}</tspan></text>
+  );
+  return (
+    <figure className="note-figure">
+      <svg role="img" aria-labelledby="bd-title bd-desc" viewBox="0 0 600 130">
+        <title id="bd-title">生灭过程的状态转移图</title>
+        <desc id="bd-desc">状态 0, 1, 2, …, n 排成一行。状态 n 以出生率 λn 跳到 n+1，以死亡率 μn 跳到 n−1。</desc>
+        <defs>
+          <marker id="bd-tip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M1 1 9 5 1 9" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          </marker>
+        </defs>
+        <g fill="none" stroke="currentColor" strokeWidth="1.2" markerEnd="url(#bd-tip)">
+          {links.map(({ a, b }) => <g key={a}>
+            <path d={`M${a + 14} 54 Q${(a + b) / 2} 28 ${b - 14} 54`} />
+            <path d={`M${b - 14} 76 Q${(a + b) / 2} 102 ${a + 14} 76`} />
+          </g>)}
+          {tails.map(({ a, right }) => right
+            ? <g key={'t' + a}><path d={`M${a + 14} 54 Q${a + 38} 32 ${a + 58} 42`} /><path d={`M${a + 58} 88 Q${a + 38} 98 ${a + 14} 76`} /></g>
+            : <g key={'t' + a}><path d={`M${a - 58} 42 Q${a - 38} 32 ${a - 14} 54`} /><path d={`M${a - 14} 76 Q${a - 38} 98 ${a - 58} 88`} /></g>)}
+        </g>
+        {links.map(({ a, b, up, down }) => <g key={'l' + a}>{label(up, (a + b) / 2, 26)}{label(down, (a + b) / 2, 120)}</g>)}
+        {tails.map(({ a, up, down, right }) => <g key={'tl' + a}>{label(up, right ? a + 44 : a - 44, 24)}{label(down, right ? a + 44 : a - 44, 120)}</g>)}
+        <g fill="var(--paper)" stroke="currentColor" strokeWidth="1.25">
+          {nodes.map(({ x }) => <circle key={x} cx={x} cy="65" r="16" />)}
+        </g>
+        {nodes.map(({ x, label: l }) => <text key={'n' + x} x={x} y="70" fontSize={l.length > 1 ? 12 : 15} textAnchor="middle" fill="var(--ink)">{l}</text>)}
+        <text x="320" y="70" fontSize="16" textAnchor="middle" fill="var(--ink)">· · ·</text>
+        <text x="590" y="70" fontSize="16" textAnchor="end" fill="var(--ink)">· · ·</text>
+      </svg>
+      <figcaption>向右的箭头是“出生”（{m(t`n\to n+1`)}，速率 {m(t`\lambda_n`)}），向左的箭头是“死亡”（{m(t`n\to n-1`)}，速率 {m(t`\mu_n`)}）。只能跳到相邻状态。</figcaption>
+    </figure>
+  );
+}
+
 export const continuous = {
   topics: [
     {
-      id: 'semigroup',
-      title: '马尔可夫性与齐次转移',
+      id: 'definition',
+      title: '5.1 定义与转移概率',
       body: <>
-        <p>连续时间马尔可夫链的时间取 {m(t`t\ge0`)}，状态空间依然是有限或可数的离散集合（比如系统里的顾客人数、故障机器台数）。一旦给定当前时刻 {m('s')} 的状态，将来时刻 {m('s+t')} 的条件分布就与 {m('s')} 之前的历史轨迹无关；若转移概率还与起点 {m('s')} 无关、只取决于时间跨度 {m('t')}，就称为<strong>时齐连续时间马尔可夫链</strong>：</p>
-        {d(t`\begin{gathered}
-          p_{ij}(t)=\Pr(X_{s+t}=j\mid X_s=i)\\
-          p_{ij}(t)\ge0,\qquad \sum_j p_{ij}(t)=1
-        \end{gathered}`)}
-        <p>把所有 {m('p_{ij}(t)')} 排成转移矩阵 {m('P(t)')}。与离散链完全类似，把时长 {m('s+t')} 在时刻 {m('s')} 处切开，按中间状态全概率求和就得到连续时间的 <strong>C–K 方程</strong>（半群性质 {m('P(s+t)=P(s)P(t)')}，注意已不再是整数次幂，而是矩阵函数相乘）。通常默认链满足标准（连续）条件：当 {m(t`h\downarrow0`)} 时 {m(t`P(h)\to I`)}，即在极短时间内几乎来不及离开原状态：</p>
-        {d(t`P(s+t)=P(s)P(t),\qquad P(0)=I`)}
+        <Key>和离散的马尔可夫链一样“只看现在”，区别是时间连续：不再说“走 {m('n')} 步”，而说“经过时间 {m('t')}”，转移概率变成 {m('t')} 的函数 {m(t`p_{ij}(t)`)}。</Key>
+        <p><strong>定义 5.1</strong>：随机过程 {m(t`\{X(t),t\ge0\}`)}，状态空间 {m(t`I=\{0,1,2,\ldots\}`)}。若对任意 {m(t`0\le t_1<t_2<\cdots<t_{n+1}`)} 及非负整数 {m(t`i_1,\ldots,i_{n+1}`)}，有</p>
+        {d(t`P\{X(t_{n+1})=i_{n+1}\mid X(t_1)=i_1,\ldots,X(t_n)=i_n\}=P\{X(t_{n+1})=i_{n+1}\mid X(t_n)=i_n\}`)}
+        <p>则称 {m(t`\{X(t)\}`)} 为<strong>连续时间马尔可夫链</strong>。</p>
+        <p><b>转移概率</b>：在 {m('s')} 时刻处于 {m('i')}，经过时间 {m('t')} 后到 {m('j')} 的概率 {m(t`p_{ij}(s,t)=P\{X(s+t)=j\mid X(s)=i\}`)}。</p>
+        <p><strong>定义 5.2</strong>：若 {m(t`p_{ij}(s,t)=p_{ij}(t)`)}，即与起始时刻 {m('s')} 无关、只与时间间隔 {m('t')} 有关，称为<strong>齐次</strong>的。转移概率矩阵记为 {m(t`P(t)=(p_{ij}(t))`)}，{m(t`i,j\in I,\ t\ge0`)}。下面都只讨论齐次的情形。</p>
       </>,
     },
     {
-      id: 'distributions',
-      title: '初始分布、时刻分布与路径概率',
+      id: 'holding-time',
+      title: '5.1 在一个状态停留的时间服从指数分布',
       body: <>
-        <p>设 {m('t=0')} 时的初始分布为行向量 {m(t`\alpha`)}，时刻 {m('t')} 处于各状态的无条件概率分布为行向量 {m(t`\rho(t)`)}，则只需把初始分布左乘在转移矩阵 {m('P(t)')} 前面；从任意中间时刻 {m('s')} 往后推 {m('t')} 也一样：</p>
-        {d(t`\begin{gathered}
-          \rho(t)=\alpha P(t),\qquad
-          \rho_j(t)=\sum_i\alpha_i p_{ij}(t)\\
-          \rho(s+t)=\rho(s)P(t)
-        \end{gathered}`)}
-        <p>算有限个时刻 {m(t`0\le t_0<t_1<\cdots<t_k`)} 依次落在指定状态上的联合概率时，先取首个时刻处于 {m('i_0')} 的概率 {m(t`\rho_{i_0}(t_0)`)}，再按相邻两次观测之间的时间差依次连乘转移概率：</p>
+        <Key>链在状态 {m('i')} 待多久才跳走，这段时间 {m(t`\tau_i`)} 没有记忆，所以一定服从指数分布。连续时间马尔可夫链的样子就是：在 {m('i')} 停留一段指数时间 → 跳到别的状态 → 再停留一段指数时间 → …</Key>
+        <p>设 {m(t`\tau_i`)} 为过程在转移之前停留在状态 {m('i')} 的时间，则对 {m(t`s,t\ge0`)}：</p>
+        <ol className="method-steps">
+          <li>{m(t`P\{\tau_i>s+t\mid\tau_i>s\}=P\{\tau_i>t\}`)}（无记忆性）；</li>
+          <li>{m(t`\tau_i`)} 服从指数分布。</li>
+        </ol>
+        <p><b>(1) 的证明</b>：{m(t`\{\tau_i>s\}`)} 就是“{m('[0,s]')} 内一直在 {m('i')}”。于是</p>
         {d(t`\begin{aligned}
-          &\Pr(X_{t_0}=i_0,\ldots,X_{t_k}=i_k)\\
-          &\qquad=\rho_{i_0}(t_0)
-          \prod_{r=1}^{k}p_{i_{r-1}i_r}(t_r-t_{r-1})
+          P\{\tau_i>s+t\mid\tau_i>s\}&=P\{X(v)=i,\ s<v\le s+t\mid X(u)=i,\ 0\le u\le s\}\\
+          &=P\{X(v)=i,\ s<v\le s+t\mid X(s)=i\}\qquad(\text{马尔可夫性})\\
+          &=P\{X(u)=i,\ 0<u\le t\mid X(0)=i\}=P\{\tau_i>t\}\qquad(\text{齐次性})
         \end{aligned}`)}
+        <p><b>(2) 的证明</b>：记生存函数 {m(t`G(x)=P\{\tau_i>x\}`)}。由 (1) 和 {m(t`\{\tau_i>s+t\}\subset\{\tau_i>s\}`)}，得 {m(t`G(s+t)=G(s)G(t)`)}。满足这个函数方程的（单调、右连续）函数只能是 {m(t`G(x)=e^{-\lambda x}`)}，所以</p>
+        {d(t`F_{\tau_i}(x)=1-e^{-\lambda_ix},\quad x\ge0`)}
+        <p>两种极端情况：</p>
+        <ul className="method-steps">
+          <li>{m(t`\lambda_i=\infty`)}：{m(t`P\{\tau_i>x\}=0`)}，一进入就立刻离开，称 {m('i')} 为<strong>瞬时状态</strong>；</li>
+          <li>{m(t`\lambda_i=0`)}：{m(t`P\{\tau_i>x\}=1`)}，进入后永远不离开，称 {m('i')} 为<strong>吸收状态</strong>。</li>
+        </ul>
       </>,
     },
     {
-      id: 'holding-times',
-      title: '停留时间与无记忆性',
+      id: 'transition-properties',
+      title: '5.1 转移概率的性质与 C-K 方程',
       body: <>
-        <p>连续时间马氏链的样本轨道是怎么走的？直观图景是<strong>“在某个状态待一段时间，然后突然跳到另一个状态”</strong>。记刚进入状态 {m('i')} 后在原地持续停留的时间为 {m(t`\tau_i`)}。因为过程具有时齐马尔可夫性，如果已经在状态 {m('i')} 待了 {m('s')} 这么久还没走，接下来还要再待多久的概率分布必须跟刚进来时一模一样（即具有无记忆性）；而在正实数上具有无记忆性的连续分布只有<strong>指数分布</strong>！因此，正常状态 {m('i')} 的停留时间必服从参数为 {m('q_i')} 的指数分布（平均停留时长为 {m('1/q_i')}）：</p>
-        {d(t`\begin{gathered}
-          \Pr(\tau_i>s+t\mid\tau_i>s)=\Pr(\tau_i>t)\\
-          \Pr(\tau_i>t)=e^{-q_it},\quad \mathbb E[\tau_i]=1/q_i
-        \end{gathered}`)}
-        <p>这里 {m('q_i')} 称为状态 {m('i')} 的<strong>总离开速率</strong>：若 {m('q_i=0')}，进去后永远不离开，就是<strong>吸收态</strong>；若 {m('q_i=\infty')}，进去瞬间就跳走，称为瞬时态（课上不讨论，默认所有 {m('q_i<\infty')}，且在有限时间内不会发生无穷多次跳跃，即“不爆炸”）。</p>
+        <Key>离散链的结论几乎原样搬过来：行和为 1，C-K 方程从 {m(t`P^{(m+n)}=P^{(m)}P^{(n)}`)} 变成 {m(t`P(t+s)=P(t)P(s)`)}。</Key>
+        <p><strong>定理 5.1</strong>：齐次马尔可夫过程的转移概率满足</p>
+        {d(t`\text{(1) }p_{ij}(t)\ge0;\qquad\text{(2) }\sum_{j\in I}p_{ij}(t)=1;\qquad\text{(3) }p_{ij}(t+s)=\sum_{k\in I}p_{ik}(t)\,p_{kj}(s)`)}
+        <p>(3) 是连续时间的<strong>C-K 方程</strong>。证明与离散时完全一样：按 {m('t')} 时刻所在状态 {m('k')} 用全概率公式，再用马尔可夫性删去 {m('X(0)=i')}：</p>
+        {d(t`p_{ij}(t+s)=\sum_{k}P\{X(t+s)=j\mid X(t)=k\}\,P\{X(t)=k\mid X(0)=i\}=\sum_k p_{ik}(t)\,p_{kj}(s)`)}
+        <p>另外一般假定转移概率满足<strong>正则性条件</strong>（时间间隔趋于 0 时，“来不及跳”）：</p>
+        {d(t`\lim_{t\to0}p_{ij}(t)=\begin{cases}1,&i=j\\0,&i\ne j\end{cases}`)}
+        <p><b>离散与连续对照</b>：</p>
+        <dl className="distribution-list">
+          <div><dt>初始条件</dt><dd><p>离散：{m(t`p_{ij}^{(0)}=\delta_{ij}`)}；连续：{m(t`\lim_{t\to0}p_{ij}(t)=\delta_{ij}`)}（正则性）</p></dd></div>
+          <div><dt>概率性质</dt><dd><p>离散：{m(t`p_{ij}^{(n)}\ge0,\ \sum_jp_{ij}^{(n)}=1`)}；连续：{m(t`p_{ij}(t)\ge0,\ \sum_jp_{ij}(t)=1`)}</p></dd></div>
+          <div><dt>C-K 方程</dt><dd><p>离散：{m(t`p_{ij}^{(n)}=\sum_kp_{ik}^{(l)}p_{kj}^{(n-l)}`)}；连续：{m(t`p_{ij}(t+s)=\sum_kp_{ik}(t)p_{kj}(s)`)}</p></dd></div>
+        </dl>
       </>,
     },
     {
-      id: 'generator',
-      title: '生成矩阵与嵌入跳链',
+      id: 'absolute-distribution',
+      title: '5.1 初始分布与绝对分布',
       body: <>
-        <p>离散链靠“一步转移矩阵 {m('P')}”驱动，而连续时间没有“最小的一步”，靠的是转移矩阵在 {m('t=0')} 处的导数——<strong>转移速率矩阵（生成矩阵 / {m('Q')} 矩阵）</strong>。它的规则必须记牢：<strong>非对角元 {m('q_{ij}\ge0')}（{m(t`i\ne j`)}）表示从 {m('i')} 跳往 {m('j')} 的瞬时速率；对角元 {m('q_{ii}=-q_i\le0')} 取非正值，使得 {m('Q')} 的每一行元素之和恒等于 {m('0')}</strong>：</p>
+        <Key>某时刻 {m('t')} 处在 {m('j')} 的（无条件）概率 = 对所有起点 {m('i')} 加权求和：{m(t`p_j(t)=\sum_ip_i\,p_{ij}(t)`)}，矩阵形式 {m(t`\boldsymbol p(t)=\boldsymbol p(0)P(t)`)}。</Key>
+        <p><strong>定义 5.3</strong>：对任意 {m(t`t\ge0`)}，称</p>
+        <ul className="method-steps">
+          <li>{m(t`p_j=p_j(0)=P\{X(0)=j\}`)} 为<strong>初始概率</strong>，{m(t`\{p_j,j\in I\}`)} 为<strong>初始分布</strong>；</li>
+          <li>{m(t`p_j(t)=P\{X(t)=j\}`)} 为<strong>绝对概率</strong>，{m(t`\{p_j(t),j\in I\}_{t\ge0}`)} 为<strong>绝对分布</strong>。</li>
+        </ul>
+        <p><strong>定理 5.2</strong>：齐次马尔可夫过程的绝对概率及有限维分布满足</p>
         {d(t`\begin{gathered}
-          Q=\lim_{h\downarrow0}\frac{P(h)-I}{h}\\
-          q_{ii}=-q_i,\qquad q_i=\sum_{j\ne i}q_{ij}
+          \text{(1) }p_j(t)\ge0;\qquad\text{(2) }\sum_{j\in I}p_j(t)=1;\\
+          \text{(3) }p_j(t)=\sum_{i\in I}p_i\,p_{ij}(t);\qquad\text{(4) }p_j(t+\tau)=\sum_{i\in I}p_i(t)\,p_{ij}(\tau);\\
+          \text{(5) }P\{X(t_1)=i_1,\ldots,X(t_n)=i_n\}=\sum_{i\in I}p_i\,p_{ii_1}(t_1)\,p_{i_1i_2}(t_2-t_1)\cdots p_{i_{n-1}i_n}(t_n-t_{n-1})
         \end{gathered}`)}
-        <p>写成极短时间 {m('h')} 内的直观形式就是：在很短的 {m('h')} 内，从 {m('i')} 跳到另一个状态 {m('j')} 的概率近似为 {m('q_{ij}h')}，留在 {m('i')} 不动的概率近似为 {m('1-q_ih')}：</p>
+        <p>(5) 说明：初始分布加上转移概率 {m(t`P(t)`)} 就决定了整个过程的所有有限维分布。</p>
+      </>,
+    },
+    {
+      id: 'rates',
+      title: '5.2 转移速率与 Q 矩阵',
+      body: <>
+        <Key>{m(t`P(t)`)} 不好直接求，但在极短时间 {m('h')} 内它近似线性：{m(t`p_{ij}(h)\approx q_{ij}h`)}。这些“速率” {m(t`q_{ij}`)} 排成的矩阵 {m('Q')} 才是题目真正给出的东西。</Key>
+        <p><strong>引理 5.1</strong>：在正则性条件下，{m(t`p_{ij}(t)`)} 是 {m('t')} 的一致连续函数。</p>
+        <p><strong>定理 5.3</strong>：下列极限存在：</p>
+        {d(t`\text{(1) }\lim_{t\to0}\frac{1-p_{ii}(t)}{t}=q_i\le\infty;\qquad\text{(2) }\lim_{t\to0}\frac{p_{ij}(t)}{t}=q_{ij}<\infty,\quad j\ne i`)}
+        <p>{m(t`q_{ij}`)} 称为从状态 {m('i')} 到 {m('j')} 的<strong>转移速率</strong>（跳跃强度）：{m(t`p_{ij}(h)=q_{ij}h+o(h)`)}。{m(t`q_i`)} 是<strong>离开 {m('i')} 的总速率</strong>，也就是上一节停留时间 {m(t`\tau_i\sim\text{Exp}(q_i)`)} 的参数。</p>
+        <p><strong>推论</strong>：对有限状态的齐次马尔可夫过程，{m(t`q_i=\sum_{j\ne i}q_{ij}<\infty`)}。证明：由 {m(t`\sum_jp_{ij}(t)=1`)} 得 {m(t`1-p_{ii}(t)=\sum_{j\ne i}p_{ij}(t)`)}，两边除以 {m('t')} 再令 {m(t`t\to0`)}（有限项求和可交换极限）。即<strong>离开的总速率 = 去各处的速率之和</strong>。</p>
+        <p>把速率排成<strong>转移速率矩阵</strong>（Q 矩阵），对角线放 {m(t`-q_i`)}：</p>
+        {d(t`Q=\begin{pmatrix}-q_0&q_{01}&\cdots&q_{0n}\\q_{10}&-q_1&\cdots&q_{1n}\\\vdots&\vdots&\ddots&\vdots\\q_{n0}&q_{n1}&\cdots&-q_n\end{pmatrix}`)}
+        <ul className="method-steps">
+          <li>非对角元 {m(t`\ge0`)}；对角元为负或 0；<strong>每行元素之和为 0</strong>。</li>
+          <li>矩阵形式就是 {m(t`Q=P'(0)=\lim_{h\to0}\frac{P(h)-I}{h}`)}。</li>
+          <li><b>由题意写 Q 的办法</b>：若在状态 {m('i')} 停留时间为 {m(t`\text{Exp}(\nu)`)}，离开后以概率 {m(t`r_{ij}`)} 去 {m('j')}，则 {m(t`q_{ij}=\nu\,r_{ij}`)}，对角元 {m(t`-\nu`)}（见例题“鸟的觅食路线”）。</li>
+        </ul>
+        <Note>课件在定理 5.3 里把离开速率这个<em>正数</em>记作 {m(t`q_{ii}`)}（所以向后、向前方程里出现 {m(t`-q_{ii}p_{ij}(t)`)}，Q 矩阵对角写成 {m(t`-q_{00}`)}），但后面的例题又直接写 {m(t`q_{00}=-3`)}（负数）。两种写法混用很容易出符号错误。本页统一为：{m(t`q_i>0`)} 是离开速率，<strong>Q 矩阵的对角元是 {m(t`-q_i`)}</strong>。看到课件公式里的 {m(t`q_{ii}`)} 时，把它理解成 {m(t`q_i`)}。</Note>
+      </>,
+    },
+    {
+      id: 'kolmogorov',
+      title: '5.2 柯尔莫哥洛夫向后、向前方程',
+      body: <>
+        <Key>{m(t`P(t)`)} 满足一个矩阵微分方程：{m(t`P'(t)=QP(t)`)}（向后）或 {m(t`P'(t)=P(t)Q`)}（向前），初值 {m(t`P(0)=I`)}。两者的解都是 {m(t`P(t)=e^{Qt}`)}。</Key>
+        <p><strong>定理 5.4（向后方程）</strong>：假设 {m(t`q_i=\sum_{k\ne i}q_{ik}`)}，则对一切 {m('i,j')} 及 {m(t`t\ge0`)}，</p>
+        {d(t`p_{ij}'(t)=\sum_{k\ne i}q_{ik}\,p_{kj}(t)-q_i\,p_{ij}(t)`)}
+        <p><b>证明</b>（有限状态）：把 {m(t`[0,t+h]`)} 拆成<strong>最开始的 {m('h')}</strong> 和后面的 {m('t')}，用 C-K 方程：</p>
         {d(t`\begin{aligned}
-          p_{ij}(h)&=q_{ij}h+o(h) \quad(i\ne j)\\
-          p_{ii}(h)&=1-q_i h+o(h)
+          p_{ij}(t+h)&=\sum_k p_{ik}(h)\,p_{kj}(t)=\sum_{k\ne i}p_{ik}(h)p_{kj}(t)+p_{ii}(h)p_{ij}(t)\\
+          p_{ij}(t+h)-p_{ij}(t)&=\sum_{k\ne i}p_{ik}(h)p_{kj}(t)-[1-p_{ii}(h)]\,p_{ij}(t)
         \end{aligned}`)}
-        <p>如果忽略在每个状态待了多久、只按顺序记录每次跳跃落脚的状态，得到的离散时间马氏链就叫<strong>嵌入跳链</strong>：当状态 {m('i')}（{m('q_i>0')}）停留期满准备跳走时，它跳向状态 {m(t`j\ne i`)} 的概率正好按速率占比分配，等于 {m(t`q_{ij}/q_i`)}，并且“往哪儿跳”与“刚才在 {m('i')} 待了多久”相互独立。</p>
+        <p>两边除以 {m('h')}，令 {m(t`h\to0`)}，用定理 5.3 的 {m(t`p_{ik}(h)/h\to q_{ik}`)}、{m(t`[1-p_{ii}(h)]/h\to q_i`)} 即得。</p>
+        <p><strong>定理 5.5（向前方程）</strong>：在适当的正则条件下，</p>
+        {d(t`p_{ij}'(t)=\sum_{k\ne j}p_{ik}(t)\,q_{kj}-p_{ij}(t)\,q_j`)}
+        <p>这次是把 {m(t`[0,t+h]`)} 拆成前面的 {m('t')} 和<strong>最后的 {m('h')}</strong>：{m(t`p_{ij}(t+h)=\sum_kp_{ik}(t)p_{kj}(h)`)}，同样推导。</p>
+        <p><b>矩阵形式</b>（初始条件 {m(t`p_{ii}(0)=1,\ p_{ij}(0)=0`)}，即 {m(t`P(0)=I`)}）：</p>
+        {d(t`\text{向后：}P'(t)=Q\,P(t)\qquad\text{向前：}P'(t)=P(t)\,Q\qquad\Longrightarrow\qquad P(t)=e^{Qt}=\sum_{n=0}^\infty\frac{(Qt)^n}{n!}`)}
+        <p>{m(t`e^{Qt}`)} 是<strong>矩阵指数</strong>，不是对每个元素分别取指数。</p>
+        <p><b>向后与向前的区别</b>：</p>
+        <ul className="method-steps">
+          <li><b>向后方程</b> {m(t`P'=QP`)}：分析“<em>刚出发</em>的一小段时间里从 {m('i')} 跳去哪”，对起点做文章，{m('Q')} 乘在左边。</li>
+          <li><b>向前方程</b> {m(t`P'=PQ`)}：分析“<em>最后</em>一小段时间里怎么进入 {m('j')}”，对终点做文章，{m('Q')} 乘在右边。求某时刻的分布（定理 5.6）用的就是它。</li>
+          <li>两者的解相同。</li>
+        </ul>
+        <Note>课件说向前方程“计算的是转移速率矩阵 {m('Q(t)')} 对于初始状态的时间演化”。这里 {m('Q')} 是常数矩阵，不随时间变化；两个方程求的都是转移概率 {m(t`P(t)`)}，区别只在于“拆最开始的一小段”还是“拆最后的一小段”。</Note>
       </>,
     },
     {
-      id: 'equations',
-      title: '向前、向后方程与瞬态分布',
+      id: 'spectral',
+      title: '5.2 用谱分解求 P(t) = e^{Qt}',
       body: <>
-        <p>已知生成矩阵 {m('Q')}，怎么反解任意时刻的转移矩阵 {m('P(t)')}？对 {m('P(t+h)=P(h)P(t)=P(t)P(h)')} 两边求导：把极短时间 {m('h')} 切在<strong>最开头</strong>（按刚出发那一瞬间跳去了哪儿分解），得到<strong>柯尔莫哥洛夫向后方程</strong> {m("P'(t)=QP(t)")}；把 {m('h')} 切在<strong>最末尾</strong>（按到达终点前最后一瞬间从哪儿跳过来分解），得到<strong>向前方程</strong> {m("P'(t)=P(t)Q")}（有限状态链两者恒成立，可数状态链在正则不爆炸条件下也成立）：</p>
+        <Key>{m(t`P(t)`)} 一定能写成 {m(t`U_0+U_1e^{\lambda_1t}+U_2e^{\lambda_2t}+\cdots`)}，其中 {m(t`\lambda_i`)} 是 {m('Q')} 的特征值。{m(t`U_0`)} 的每一行都是平稳分布，其余的 {m(t`U_i`)} 用 {m(t`P(0)=I`)} 和 {m(t`P'(0)=Q`)} 两个条件解出来，不用求特征向量。</Key>
+        <p><b>前提</b>：{m('Q')} 可对角化（特征值互不相同，考试中绝大多数是这种）：{m(t`Q=V\Lambda V^{-1}`)}，{m(t`\Lambda=\operatorname{diag}(\lambda_0,\ldots,\lambda_{k-1})`)}，{m('V')} 的每一列是右特征向量。于是</p>
+        {d(t`e^{Qt}=Ve^{\Lambda t}V^{-1}=V\Big(\sum_ie^{\lambda_it}E_i\Big)V^{-1}=\sum_ie^{\lambda_it}\,U_i,\qquad e^{\Lambda t}=\operatorname{diag}(e^{\lambda_0t},\ldots,e^{\lambda_{k-1}t})`)}
+        <p>{m(t`U_i`)} 叫<strong>谱投影矩阵</strong>。</p>
+        <ul className="method-steps">
+          <li>Q 的行和为 0，所以<strong>一定有特征值 {m(t`\lambda_0=0`)}</strong>，对应项 {m(t`U_0e^{0\cdot t}=U_0`)} 是 {m(t`t\to\infty`)} 时的极限矩阵，<strong>每一行都是平稳分布 {m(t`\pi`)}</strong>（{m(t`\pi Q=0,\ \sum\pi_j=1`)}）。</li>
+          <li>其他特征值实部为负，对应项随时间衰减。</li>
+        </ul>
+        <p><b>做题步骤（三状态为例）</b>：</p>
+        <ol className="method-steps">
+          <li>解 {m(t`\det(Q-\lambda I)=0`)} 得 {m(t`\lambda_0=0,\lambda_1,\lambda_2`)}，写出 {m(t`P(t)=U_0+U_1e^{\lambda_1t}+U_2e^{\lambda_2t}`)}；</li>
+          <li>解 {m(t`\pi Q=0,\ \sum\pi_j=1`)}，{m(t`U_0`)} 的每一行都是 {m(t`\pi`)}；</li>
+          <li>用两个条件解 {m(t`U_1,U_2`)}：
+            {d(t`t=0:\ P(0)=I=U_0+U_1+U_2;\qquad\text{求导：}\ P'(0)=Q=\lambda_1U_1+\lambda_2U_2`)}
+          </li>
+        </ol>
+        <p>只问从某个状态出发时，只需要算这几个矩阵的那一行。</p>
+      </>,
+    },
+    {
+      id: 'absolute-equation',
+      title: '5.2 绝对概率满足的方程',
+      body: <>
+        <Key>某时刻的分布 {m(t`\boldsymbol p(t)`)} 也满足向前方程：{m(t`\boldsymbol p'(t)=\boldsymbol p(t)Q`)}。</Key>
+        <p><strong>定理 5.6</strong>：齐次马尔可夫过程在 {m('t')} 时刻处于状态 {m(t`j`)} 的绝对概率 {m(t`p_j(t)`)} 满足</p>
+        {d(t`p_j'(t)=\sum_{k\ne j}p_k(t)\,q_{kj}-p_j(t)\,q_j`)}
+        <p><b>证明</b>：由定理 5.2，{m(t`p_j(t)=\sum_ip_i\,p_{ij}(t)`)}，求导得 {m(t`p_j'(t)=\sum_ip_i\,p_{ij}'(t)`)}。把向前方程代入，交换求和次序：</p>
         {d(t`\begin{aligned}
-          P'(t)&=QP(t)\\
-          P'(t)&=P(t)Q
+          p_j'(t)&=\sum_ip_i\Big[\sum_{k\ne j}p_{ik}(t)q_{kj}-p_{ij}(t)q_j\Big]\\
+          &=\sum_{k\ne j}\Big[\sum_ip_ip_{ik}(t)\Big]q_{kj}-\Big[\sum_ip_ip_{ij}(t)\Big]q_j=\sum_{k\ne j}p_k(t)q_{kj}-p_j(t)q_j
         \end{aligned}`)}
-        <p>有限状态时，结合初值 {m('P(0)=I')}，解就是<strong>矩阵指数</strong> {m(t`P(t)=e^{tQ}`)}。给向前方程左乘初始分布 {m(t`\alpha`)}，立刻得到时刻分布 {m(t`\rho(t)`)} 的演化方程：</p>
-        {d(t`\begin{gathered}
-          P(t)=e^{tQ}=\sum_{n\ge0}\frac{(tQ)^n}{n!}\\
-          \rho'(t)=\rho(t)Q
-        \end{gathered}`)}
-        <p>把 {m(t`\rho'(t)=\rho(t)Q`)} 的第 {m('j')} 列展开写，物理意义一目了然——<strong>状态 {m('j')} 的概率变化率 = 其他状态跳进 {m('j')} 的总流入率 − 从 {m('j')} 跳出去的总流出率</strong>：</p>
-        {d(t`\rho_j'(t)=\sum_{k\ne j}\rho_k(t)q_{kj}-\rho_j(t)q_j`)}
+        <p><b>理解</b>：{m(t`p_j`)} 的变化率 = 单位时间流入 {m('j')} 的概率 − 单位时间流出 {m('j')} 的概率。</p>
       </>,
     },
     {
-      id: 'classification',
-      title: '互通与常返性',
+      id: 'stationary',
+      title: '5.2 互通、不可约与平稳分布',
       body: <>
-        <p>连续时间链没有“周期”的烦恼！因为只要 {m('i')} 能到达 {m('j')}，在连续时间下对<strong>任意</strong>正时刻 {m('t>0')} 都有 {m('p_{ij}(t)>0')}（指数停留时间可在任意时刻跳出，不会卡在固定步数的倍数上）。判断可达与互通时，直接按正速率 {m('q_{ij}>0')} 画有向图即可：全图强连通就是<strong>不可约链</strong>。</p>
-        <p>对于不爆炸的链（{m('0<q_i<\infty')}），状态 {m('i')} 是常返还是暂留，与它的<strong>嵌入跳链</strong>完全一致（看离开后能否以概率 {m('1')} 再跳回来），等价的积分判据是 {m(t`\int_0^\infty p_{ii}(t)\,dt=\infty`)}（在状态 {m('i')} 累计停留的总期望时间无穷大）。注意“正常返”看的是连续时间下的<strong>平均返回时长</strong>是否有限（包含路途上各状态的停留时间，所以和嵌入跳链的步数正常返不完全等同）；有限不可约链同样自动是正常返的。</p>
-      </>,
-    },
-    {
-      id: 'balance',
-      title: '稳态方程与极限分布',
-      body: <>
-        <p>如果分布行向量 {m(t`\pi`)} 满足对一切 {m(t`t\ge0`)} 都有 {m(t`\pi P(t)=\pi`)}，就称 {m(t`\pi`)} 为<strong>平稳分布（稳态分布）</strong>。对时间求导令变化率为 {m('0')}，离散链里的 {m(t`\pi P=\pi`)} 在连续时间链里就变成了<strong>稳态方程 {m(t`\pi Q=0`)}</strong>。展开第 {m('j')} 个方程，就是做题最顺手的<strong>全局流量平衡方程：流入状态 {m('j')} 的总速率 = 流出状态 {m('j')} 的总速率</strong>：</p>
-        {d(t`\begin{gathered}
-          \pi Q=0,\qquad\sum_j\pi_j=1,\qquad\pi_j\ge0\\
-          \sum_{k\ne j}\pi_k q_{kj}=\pi_j q_j
-        \end{gathered}`)}
-        <p>因为连续时间链天然没有周期振荡，只要链<strong>不可约、不爆炸且正常返</strong>，平稳分布 {m(t`\pi`)} 就唯一存在，并且无论从哪个初态 {m('i')} 出发，当 {m(t`t\to\infty`)} 时都有<strong>极限分布等于平稳分布</strong>：{m(t`p_{ij}(t)\to\pi_j>0`)}（若链是暂留或零常返，则 {m(t`p_{ij}(t)\to0`)}）。</p>
+        <Key>平稳分布满足 {m(t`\pi Q=0`)}（离散时是 {m(t`\pi P=\pi`)}），即每个状态“流入 = 流出”：{m(t`\pi_jq_j=\sum_{k\ne j}\pi_kq_{kj}`)}。</Key>
+        <p><strong>定义 5.4</strong>：若存在 {m(t`t_1,t_2`)} 使 {m(t`p_{ij}(t_1)>0,\ p_{ji}(t_2)>0`)}，称 {m('i')} 与 {m('j')} <strong>互通</strong>。所有状态都互通的链称为<strong>不可约</strong>的。常返性等概念与离散马尔可夫链类似。</p>
+        <p><strong>定理 5.7</strong>：设连续时间马尔可夫链不可约，则</p>
+        <ol className="method-steps">
+          <li>若它是正常返的，则 {m(t`\lim_{t\to\infty}p_{ij}(t)`)} 存在且等于 {m(t`\pi_j>0`)}，{m(t`\pi_j`)} 是下列方程组的唯一非负解：
+            {d(t`\pi_jq_j=\sum_{k\ne j}\pi_kq_{kj},\quad j\in I;\qquad\sum_{j\in I}\pi_j=1\qquad(\text{矩阵形式 }\pi Q=0)`)}
+            称 {m(t`\{\pi_j\}`)} 为平稳分布，并且 {m(t`\lim_{t\to\infty}p_j(t)=\pi_j`)}（与初始分布无关）。
+          </li>
+          <li>若它是零常返或非常返的，则 {m(t`\lim_{t\to\infty}p_{ij}(t)=\lim_{t\to\infty}p_j(t)=0`)}。</li>
+        </ol>
+        <p><b>理解</b>：左边 {m(t`\pi_jq_j`)} 是长期来看单位时间离开 {m('j')} 的概率流，右边是从其他状态流入 {m('j')} 的概率流，两者相等。和离散不同，连续时间链<strong>没有周期问题</strong>，正常返就有极限。</p>
       </>,
     },
     {
       id: 'birth-death',
-      title: '生灭过程',
+      title: '5.3 生灭过程',
       body: <>
-        <p><strong>生灭过程</strong>是状态取 {m(t`0,1,2,\ldots`)}（或有上界 {m('K')}）、每次跳跃<strong>只能加 {m('1')} 或减 {m('1')}</strong> 的连续时间马氏链，是后面整章排队论的底座。在状态 {m('n')} 时，往上跳到 {m('n+1')} 的速率叫<strong>出生率</strong> {m(t`\lambda_n=q_{n,n+1}`)}，往下退到 {m('n-1')} 的速率叫<strong>死亡率</strong> {m(t`\mu_n=q_{n,n-1}`)}，对角元就是 {m(t`q_{nn}=-(\lambda_n+\mu_n)`)}（左边界天然不能再减，故 {m(t`\mu_0=0`)}；若有容量上限 {m('K')}，则 {m(t`\lambda_K=0`)}）。</p>
-        <p>对内部状态 {m('n')} 写稳态方程“流入 = 流出”，流入来自 {m('n-1')} 的出生和 {m('n+1')} 的死亡，流出是 {m('n')} 自身的出生与死亡：</p>
+        <Key>生灭过程是每次只能 +1（出生）或 −1（死亡）的连续时间马尔可夫链。平稳分布用“相邻两个状态之间流量相等”一路递推：{m(t`\lambda_{n-1}\pi_{n-1}=\mu_n\pi_n`)}。</Key>
+        <p><b>定义</b>：系统状态集 {m(t`S=\{0,1,2,\ldots\}`)}（或 {m(t`\{0,1,\ldots,k\}`)}），{m('N(t)')} 为 {m('t')} 时刻的状态。在 {m('N(t)=n')} 的条件下，若齐次过程满足：</p>
+        <ol className="method-steps">
+          <li>{m(t`P_{n,n+1}(\Delta t)=\lambda_n\Delta t+o(\Delta t)`)}（生长 1 个）；</li>
+          <li>{m(t`P_{n,n-1}(\Delta t)=\mu_n\Delta t+o(\Delta t)`)}（灭亡 1 个）；</li>
+          <li>转移到 {m(t`\{n-1,n,n+1\}`)} 以外状态的概率为 {m(t`o(\Delta t)`)}，</li>
+        </ol>
+        <p>则称 {m(t`\{N(t)\}`)} 为<strong>生灭过程</strong>，{m(t`\lambda_n`)} 为<strong>出生率</strong>，{m(t`\mu_n`)} 为<strong>死亡率</strong>。</p>
+        <p><b>性质</b>：在无穷小的 {m(t`\Delta t`)} 内，系统或生长 1 个，或灭亡 1 个，或不变（概率 {m(t`1-\lambda_n\Delta t-\mu_n\Delta t`)}）；生长、灭亡的概率只与 {m(t`\Delta t`)} 和当前状态 {m('n')} 有关，与 {m('t')} 及以前的状态无关——这就是马尔可夫性。对应的 Q 矩阵是三对角的：{m(t`q_{n,n+1}=\lambda_n,\ q_{n,n-1}=\mu_n,\ q_{nn}=-(\lambda_n+\mu_n)`)}。</p>
+        <BirthDeathDiagram />
+        <p><b>稳态平衡条件</b>：对任意状态，<strong>流入该状态的平均速率 = 流出该状态的平均速率</strong>（就是定理 5.7 的 {m(t`\pi Q=0`)}）：</p>
         {d(t`\begin{aligned}
-          \pi_{n-1}\lambda_{n-1}+\pi_{n+1}\mu_{n+1}
-          &=\pi_n(\lambda_n+\mu_n)
+          \text{状态 }0:&\quad \mu_1\pi_1=\lambda_0\pi_0\\
+          \text{状态 }1:&\quad \lambda_0\pi_0+\mu_2\pi_2=(\lambda_1+\mu_1)\pi_1\\
+          \text{状态 }n:&\quad \lambda_{n-1}\pi_{n-1}+\mu_{n+1}\pi_{n+1}=(\lambda_n+\mu_n)\pi_n
         \end{aligned}`)}
-        <p>但实战中千万别傻傻去解三项递推！从左端点 {m('0')} 的平衡式 {m(t`\pi_0\lambda_0=\pi_1\mu_1`)} 开始往右逐层代入（或者直接在状态 {m('n')} 与 {m('n+1')} 之间切一刀看横截面流量），每对相邻状态都直接满足<strong>局部平衡（相邻流量相等）</strong>：{m(t`\pi_n\lambda_n=\pi_{n+1}\mu_{n+1}`)}。由此可以把所有 {m(t`\pi_n`)} 都表示成 {m(t`\pi_0`)} 乘上一个连乘权重 {m('w_n')}，最后利用总和为 {m('1')} 归一化即可（无穷状态时，平稳分布存在当且仅当级数 {m(t`\sum_{k=0}^\infty w_k<\infty`)}）：</p>
-        {d(t`\begin{gathered}
-          \pi_n\lambda_n=\pi_{n+1}\mu_{n+1}\\
-          w_0=1,\qquad w_n=\prod_{k=0}^{n-1}\frac{\lambda_k}{\mu_{k+1}}\\
-          \pi_n=\frac{w_n}{\sum_{k=0}^{K}w_k}
-        \end{gathered}`)}
-        <p>常见特例：只有出生（{m(t`\mu_n\equiv0`)}）叫<strong>纯生过程</strong>，只有死亡（{m(t`\lambda_n\equiv0`)}）叫<strong>纯灭过程</strong>；若每个个体各自独立以速率 {m(t`\lambda`)} 繁殖、以速率 {m(t`\mu`)} 死亡，总速率与当前群体规模 {m('n')} 成正比，即 {m(t`\lambda_n=n\lambda,\ \mu_n=n\mu`)}，称为<strong>线性生灭过程</strong>（若还有外来个体按固定速率 {m(t`\theta`)} 迁入，出生率就写为 {m(t`n\lambda+\theta`)}）。</p>
-      </>,
-    },
-    {
-      id: 'birth-death-models',
-      title: '生灭过程的典型速率',
-      body: <>
-        <p>在<strong>纯生过程</strong>中，因为状态只增不减、不会走回头路，从状态 {m('i')} 涨到 {m('j>i')} 所花的总时间 {m('T_j')}，刚好等于依次在状态 {m(t`i,i+1,\ldots,j-1`)} 上各自独立指数停留时间之和（速率依次为 {m(t`\lambda_i,\ldots,\lambda_{j-1}`)}），均值和方差直接逐段相加即可（当 {m(t`\lambda_n\equiv\lambda`)} 为常数时，纯生过程就是齐次泊松过程）：</p>
-        {d(t`\begin{gathered}
-          \mathbb E_i[T_j]=\sum_{n=i}^{j-1}\frac{1}{\lambda_n}\\
-          \operatorname{Var}_i(T_j)=\sum_{n=i}^{j-1}\frac{1}{\lambda_n^2}
-        \end{gathered}`)}
-        <p>当出生率与当前个体数成正比 {m(t`\lambda_n=n\lambda`)} 时，称为<strong>线性纯生过程（Yule 尤尔过程）</strong>：若初始只有 {m('1')} 个个体，时刻 {m('t')} 的总数服从几何分布；若初始有 {m(t`i\ge1`)} 个个体，相当于 {m('i')} 支独立家族各自繁衍后相加，服从参数为 {m(t`(i,e^{-\lambda t})`)} 的<strong>负二项分布</strong>，期望呈指数增长。记 {m(t`u=e^{-\lambda t}`)}，对 {m(t`j\ge i\ge1`)} 有：</p>
-        {d(t`\begin{gathered}
-          p_{ij}(t)=\binom{j-1}{i-1}u^i(1-u)^{j-i}\\
-          \mathbb E_i[X_t]=i e^{\lambda t}
-        \end{gathered}`)}
-        <p>把生灭过程放到服务系统里建模，关键是<strong>先想清楚状态 {m('n')} 时刻有几个个体在干活</strong>：① 外部顾客以固定速率 {m(t`\lambda`)} 到达、系统有 {m('s')} 个并行服务台（每台速率 {m(t`\mu`)}）时，出生率恒为 {m(t`\lambda`)}，而死亡率等于“当前实际忙碌的台数 {m(t`\min(n,s)`)}”乘以 {m(t`\mu`)}；② 若总共只有 {m('M')} 台机器、当前坏了 {m('n')} 台（剩 {m('M-n')} 台在运转，每台故障率 {m(t`\lambda`)}），由 {m('s')} 名工人并行抢修，则出生率（新坏一台的速率）为 {m(t`(M-n)\lambda`)}，死亡率（修好一台的速率）为 {m(t`\min(n,s)\mu`)}。</p>
+        <p>从状态 0 的方程开始逐个代入，可化简为相邻两态之间的平衡 {m(t`\lambda_{n-1}\pi_{n-1}=\mu_n\pi_n`)}，所以</p>
+        {d(t`\pi_n=C_n\pi_0,\qquad C_n=\frac{\lambda_{n-1}\lambda_{n-2}\cdots\lambda_0}{\mu_n\mu_{n-1}\cdots\mu_1},\quad n=1,2,\ldots`)}
+        <p>再由 {m(t`\sum_{j=0}^\infty\pi_j=1`)} 得</p>
+        {d(t`\pi_0=\frac{1}{1+\sum_{n=1}^\infty C_n}`)}
+        <p>这要求 {m(t`\sum_{n\ge1}C_n<\infty`)}；级数发散时不存在平稳分布。生灭过程是下一章排队论的基础。</p>
+        <Note>课件在归一化条件里写的是 {m(t`\sum_{j=1}^\infty\pi_j=1`)}，求和应从 {m('j=0')} 开始，否则与后面的 {m(t`\pi_0=1/(1+\sum C_n)`)} 对不上。</Note>
       </>,
     },
   ],
   exercises: [
     {
-      id: 'two-state-balance',
-      title: '两状态链的瞬态与稳态',
+      id: 'poisson-is-markov',
+      title: '例 5.1 · 泊松过程是齐次马尔可夫链',
+      question: <p>证明泊松过程 {m(t`\{X(t),t\ge0\}`)} 是连续时间齐次马尔可夫链。</p>,
+      solution: <>
+        <p><b>马尔可夫性</b>：泊松过程是独立增量过程且 {m('X(0)=0')}。对 {m(t`0<t_1<\cdots<t_n<t_{n+1}`)}，把条件改写成增量：</p>
+        {d(t`\begin{aligned}
+          &P\{X(t_{n+1})=i_{n+1}\mid X(t_1)=i_1,\ldots,X(t_n)=i_n\}\\
+          &=P\{X(t_{n+1})-X(t_n)=i_{n+1}-i_n\mid X(t_1)-X(0)=i_1,\ldots,X(t_n)-X(t_{n-1})=i_n-i_{n-1}\}\\
+          &=P\{X(t_{n+1})-X(t_n)=i_{n+1}-i_n\}\qquad(\text{独立增量})
+        \end{aligned}`)}
+        <p>另一方面 {m(t`P\{X(t_{n+1})=i_{n+1}\mid X(t_n)=i_n\}=P\{X(t_{n+1})-X(t_n)=i_{n+1}-i_n\mid X(t_n)-X(0)=i_n\}`)}，同理也等于上式。两者相等，马尔可夫性成立。</p>
+        <p><b>齐次性</b>：</p>
+        {d(t`p_{ij}(s,t)=P\{X(s+t)-X(s)=j-i\}=\begin{cases}e^{-\lambda t}\dfrac{(\lambda t)^{j-i}}{(j-i)!},&j\ge i\\[4pt]0,&j<i\end{cases}`)}
+        <p>（{m('j<i')} 时概率为 0，因为增量只取非负整数。）结果与 {m('s')} 无关，所以是齐次的。</p>
+      </>,
+    },
+    {
+      id: 'poisson-q-matrix',
+      title: '泊松过程的 Q 矩阵',
+      question: <p>参数为 {m(t`\lambda`)} 的泊松过程 {m(t`\{N(t),t\ge0\}`)}，相邻两个事件的时间间隔服从 {m(t`\text{Exp}(\lambda)`)}。如何用马尔可夫链描述？写出 Q 矩阵。</p>,
+      solution: <>
+        <p>状态是已发生的事件数。每个状态停留 {m(t`\text{Exp}(\lambda)`)} 的时间后只能跳到下一个状态：{m(t`0\xrightarrow{\lambda}1\xrightarrow{\lambda}2\xrightarrow{\lambda}3\to\cdots`)}。</p>
+        {d(t`Q=\begin{pmatrix}-\lambda&\lambda&&&\\&-\lambda&\lambda&&\\&&-\lambda&\lambda&\\&&&\ddots&\ddots\end{pmatrix}`)}
+        <p>它是 {m(t`\lambda_n\equiv\lambda,\ \mu_n\equiv0`)} 的纯生过程。</p>
+      </>,
+    },
+    {
+      id: 'two-state',
+      title: '例 5.2 · 两状态链的转移概率与平稳分布',
       diagram: 'continuous',
       question: <>
-        <p>设连续时间马尔可夫链只有 0、1 两个状态，小时间内转移概率如下。求生成矩阵、任意时刻的转移矩阵和平稳分布。</p>
-        {d(t`\begin{aligned}p_{01}(h)&=\lambda h+o(h)\\p_{10}(h)&=\mu h+o(h).\end{aligned}`)}
+        <p>两个状态的连续时间马尔可夫链，状态转移概率满足</p>
+        {d(t`p_{01}(h)=\lambda h+o(h),\qquad p_{10}(h)=\mu h+o(h)`)}
+        <p>求转移概率 {m(t`P(t)`)}，并讨论平稳分布。</p>
       </>,
       solution: <>
-        <p>由一阶项得到 {m('Q')}。令 {m(t`s=\lambda+\mu>0`)}，有 {m('Q^2=-sQ')}，代入矩阵指数的幂级数。</p>
-        {d(t`\begin{gathered}
-          Q=\begin{pmatrix}-\lambda&\lambda\\\mu&-\mu\end{pmatrix}\\
-          P(t)=I+c(t)Q\\
-          c(t)=\frac{1-e^{-st}}{s}
-        \end{gathered}`)}
-        {d(t`P(t)=\begin{pmatrix}
-          1-\lambda c(t)&\lambda c(t)\\
-          \mu c(t)&1-\mu c(t)
-        \end{pmatrix}.`)}
-        <p>当 {m(t`t\to\infty`)}，两行都趋于 {m(t`\pi=(\mu/s,\lambda/s)`)}。若仅一个速率为零，稳态集中于吸收态。若两个速率均为零，则 {m('P(t)=I')}，任意初始分布均平稳。</p>
-      </>,
-    },
-    {
-      id: 'poisson-chain',
-      title: '用独立增量验证马尔可夫性',
-      question: <p>证明强度为 {m(t`\lambda>0`)} 的齐次泊松过程 {m(t`\{N(t),\,t\ge 0\}`)} 是连续时间齐次马尔可夫链。</p>,
-      solution: <>
-        <p>增量 {m('N(s+t)-N(s)')} 与时刻 {m('s')} 及以前的计数独立，且分布 {m(t`\operatorname{Pois}(\lambda t)`)} 只依赖时间间隔 {m('t')}。由当前计数 {m('i')} 到 {m('j')} 要新增 {m('j-i')} 次。</p>
-        {d(t`p_{ij}(t)=
-        \begin{cases}e^{-\lambda t}\dfrac{(\lambda t)^{j-i}}{(j-i)!},&j\ge i,\\[3pt]0,&j<i.\end{cases}`)}
+        <p><b>1. 写 Q</b>：两个状态时 {m(t`p_{00}(h)+p_{01}(h)=1`)}，所以 {m(t`q_0=\lim\frac{1-p_{00}(h)}h=\lim\frac{p_{01}(h)}h=\lambda`)}，同理 {m(t`q_1=\mu`)}：</p>
+        {d(t`Q=\begin{pmatrix}-\lambda&\lambda\\\mu&-\mu\end{pmatrix}`)}
+        <p><b>2. 求 {m(t`Q^n`)}</b>（关键技巧：{m(t`Q^2`)} 是 {m('Q')} 的倍数）：</p>
+        {d(t`Q^2=\begin{pmatrix}\lambda^2+\lambda\mu&-\lambda^2-\lambda\mu\\-\lambda\mu-\mu^2&\lambda\mu+\mu^2\end{pmatrix}=-(\lambda+\mu)Q\quad\Rightarrow\quad Q^n=[-(\lambda+\mu)]^{n-1}Q`)}
+        <p><b>3. 求 {m(t`e^{Qt}`)}</b>（把 {m('n=0')} 项单独拿出来）：</p>
+        {d(t`P(t)=I+\sum_{n\ge1}\frac{[-(\lambda+\mu)]^{n-1}t^n}{n!}Q=I-\frac{1}{\lambda+\mu}\Big(\sum_{n\ge1}\frac{[-(\lambda+\mu)t]^n}{n!}\Big)Q=I+\frac{1-e^{-(\lambda+\mu)t}}{\lambda+\mu}\,Q`)}
+        {d(t`\begin{aligned}
+          p_{00}(t)&=\frac{\mu}{\lambda+\mu}+\frac{\lambda}{\lambda+\mu}e^{-(\lambda+\mu)t},&
+          p_{01}(t)&=\frac{\lambda}{\lambda+\mu}-\frac{\lambda}{\lambda+\mu}e^{-(\lambda+\mu)t}\\
+          p_{10}(t)&=\frac{\mu}{\lambda+\mu}-\frac{\mu}{\lambda+\mu}e^{-(\lambda+\mu)t},&
+          p_{11}(t)&=\frac{\lambda}{\lambda+\mu}+\frac{\mu}{\lambda+\mu}e^{-(\lambda+\mu)t}
+        \end{aligned}`)}
+        <p><b>4. 平稳分布</b>：令 {m(t`t\to\infty`)}，指数项消失，极限与起点无关：</p>
+        {d(t`\pi_0=\lim_{t\to\infty}p_{00}(t)=\lim_{t\to\infty}p_{10}(t)=\frac{\mu}{\lambda+\mu},\qquad\pi_1=\lim_{t\to\infty}p_{01}(t)=\lim_{t\to\infty}p_{11}(t)=\frac{\lambda}{\lambda+\mu}`)}
+        <p>用定理 5.7 直接求更快：{m(t`\pi_0q_0=\pi_1q_{10}`)} 即 {m(t`\lambda\pi_0=\mu\pi_1`)}，加上 {m(t`\pi_0+\pi_1=1`)}，结果相同。</p>
+        <p>若初始分布取平稳分布 {m(t`p_0=\frac{\mu}{\lambda+\mu},\ p_1=\frac{\lambda}{\lambda+\mu}`)}，代入 {m(t`p_j(t)=\sum_ip_ip_{ij}(t)`)}，指数项正好抵消：{m(t`p_0(t)=\frac{\mu}{\lambda+\mu}`)}，{m(t`p_1(t)=\frac{\lambda}{\lambda+\mu}`)}，分布始终不变——这正是“平稳”的含义。</p>
       </>,
     },
     {
-      id: 'finite-birth-death',
-      title: '三状态生灭链',
-      question: <p>状态空间为 {m(t`\{0,1,2\}`)}。只要未到上界，出生率均为 {m(t`\lambda>0`)}。只要未到下界，死亡率均为 {m(t`\mu>0`)}。写出生成矩阵并求稳态分布。</p>,
+      id: 'machine-repair',
+      title: '机器维修问题',
+      question: <p>某机器的正常工作时间服从指数分布，平均正常工作时间为 {m(t`\frac12`)}；损坏后的修复时间也服从指数分布，平均修复时间为 {m(t`\frac13`)}。若机器在 {m('t=0')} 时正常工作，求 {m('t=10')} 时机器正常工作的概率。</p>,
       solution: <>
-        {d(t`Q=\begin{pmatrix}
-        -\lambda&\lambda&0\\
-        \mu&-(\lambda+\mu)&\lambda\\
-        0&\mu&-\mu
-        \end{pmatrix}.`)}
-        <p>令 {m(t`r=\lambda/\mu`)}。相邻流量平衡给出 {m(t`\pi_1=r\pi_0`)}、{m(t`\pi_2=r^2\pi_0`)}，再用总和为 1 确定比例系数。</p>
-        {d(t`\pi=\frac{(1,\,r,\,r^2)}{1+r+r^2}.`)}
+        <p>状态 0 = 正常，1 = 故障，所求为 {m(t`p_{00}(10)`)}。若 {m(t`T\sim\text{Exp}(\alpha)`)}，则 {m(t`E[T]=1/\alpha`)}，所以：</p>
+        <ul className="method-steps">
+          <li>平均正常工作 {m(t`\frac12`)} ⇒ 正常→故障的速率为 2；</li>
+          <li>平均修复 {m(t`\frac13`)} ⇒ 故障→正常的速率为 3。</li>
+        </ul>
+        {d(t`Q=\begin{pmatrix}-2&2\\3&-3\end{pmatrix}`)}
+        <p>这就是例 5.2 取 {m(t`\lambda=2`)}（0→1）、{m(t`\mu=3`)}（1→0），{m(t`\lambda+\mu=5`)}：</p>
+        {d(t`p_{00}(10)=\frac{\mu}{\lambda+\mu}+\frac{\lambda}{\lambda+\mu}e^{-(\lambda+\mu)\cdot10}=\frac35+\frac25e^{-50}\approx0.6`)}
+        <Note>课件这道题里把 0→1 的速率记作 {m(t`\mu`)}、1→0 的记作 {m(t`\lambda`)}，和例 5.2 正好相反，所以它写成 {m(t`\frac{\lambda}{\lambda+\mu}+\frac{\mu}{\lambda+\mu}e^{-(\lambda+\mu)t}`)}。套公式时只要记住：{m(t`p_{00}(\infty)=\dfrac{(1\to0\text{ 的速率})}{\text{两个速率之和}}`)}。</Note>
+      </>,
+    },
+    {
+      id: 'bird',
+      title: '鸟的觅食路线：写 Q 矩阵',
+      question: <p>鸟从巢 N 以速率 1 飞往草地 M，以速率 2 飞往湖泊 L。在草地觅食的时间服从 {m(t`\text{Exp}(4)`)}，结束后以 {m(t`\frac34`)} 的概率回巢、{m(t`\frac14`)} 的概率飞往湖泊。在湖边觅食的时间服从 {m(t`\text{Exp}(8)`)}，结束后以 {m(t`\frac34`)} 的概率回巢、{m(t`\frac14`)} 的概率飞往草地。用马尔可夫链刻画（写出 Q 矩阵）。</p>,
+      solution: <>
+        <p>状态：0 巢穴 N，1 草地 M，2 湖泊 L。</p>
+        <ul className="method-steps">
+          <li><b>巢穴 0</b>：{m(t`q_{01}=1,\ q_{02}=2`)}，离开总速率 {m('3')}，对角元 {m('-3')}。</li>
+          <li><b>草地 1</b>：停留 {m(t`\text{Exp}(4)`)}，离开总速率 4，按去向概率拆开：{m(t`q_{10}=4\cdot\frac34=3`)}，{m(t`q_{12}=4\cdot\frac14=1`)}，对角元 {m('-4')}。</li>
+          <li><b>湖泊 2</b>：离开总速率 8：{m(t`q_{20}=8\cdot\frac34=6`)}，{m(t`q_{21}=8\cdot\frac14=2`)}，对角元 {m('-8')}。</li>
+        </ul>
+        {d(t`Q=\begin{pmatrix}q_{00}&q_{01}&q_{02}\\q_{10}&q_{11}&q_{12}\\q_{20}&q_{21}&q_{22}\end{pmatrix}=\begin{pmatrix}-3&1&2\\3&-4&1\\6&2&-8\end{pmatrix}`)}
+        <p>检查：每行和为 0。</p>
+      </>,
+    },
+    {
+      id: 'three-state-machine',
+      title: '三状态机器：1 小时后的状态分布',
+      question: <>
+        <p>某机器有三种状态：正常运行（1）、轻微故障（2）、严重故障（3），状态变化符合连续时间马尔可夫链，转移速率矩阵为</p>
+        {d(t`Q=\begin{pmatrix}-0.1&0.08&0.02\\0.1&-0.2&0.1\\0&0.1&-0.1\end{pmatrix}`)}
+        <p>假设机器在 {m('t=0')} 时处于状态 1，求 1 小时后机器处于各状态的概率 {m(t`p_{11}(1),p_{12}(1),p_{13}(1)`)}。</p>
+      </>,
+      solution: <>
+        <p>{m(t`P(t)=e^{Qt}`)}，用谱分解。</p>
+        <p><b>步骤 1：特征值</b>。展开 {m(t`\det(Q-\lambda I)`)}：</p>
+        {d(t`\det(Q-\lambda I)=-\lambda\,(\lambda^2+0.4\lambda+0.032)=0`)}
+        <p>（{m(t`0.4`)} 是 {m(t`-\operatorname{tr}Q`)}；{m(t`0.032`)} 是三个 2 阶主子式之和 {m(t`0.012+0.010+0.010`)}。）</p>
+        {d(t`\lambda_0=0,\qquad\lambda_{1,2}=-0.2\pm\sqrt{0.008}\approx-0.1106,\ -0.2894`)}
+        <p>所以 {m(t`P(t)=A+Be^{\lambda_1t}+Ce^{\lambda_2t}`)}。</p>
+        <p><b>步骤 2：平稳分布</b>（{m('A')} 的每一行）。解 {m(t`\pi Q=0,\ \sum\pi_j=1`)}：</p>
+        {d(t`\begin{cases}-0.1\pi_1+0.1\pi_2=0\\0.08\pi_1-0.2\pi_2+0.1\pi_3=0\\0.02\pi_1+0.1\pi_2-0.1\pi_3=0\\\pi_1+\pi_2+\pi_3=1\end{cases}\Rightarrow\ \pi_1=\pi_2=\frac1{3.2}=0.3125,\ \ \pi_3=0.375`)}
+        <p><b>步骤 3：用初值解 {m('B,C')}</b>。由 {m(t`B+C=I-A`)}，{m(t`\lambda_1B+\lambda_2C=Q`)} 得</p>
+        {d(t`C=\frac{Q-\lambda_1(I-A)}{\lambda_2-\lambda_1},\qquad B=(I-A)-C`)}
+        <p>只需第 1 行：{m(t`(I-A)`)} 第 1 行为 {m(t`(0.6875,-0.3125,-0.375)`)}，{m('Q')} 第 1 行为 {m(t`(-0.1,0.08,0.02)`)}，算得</p>
+        {d(t`B_{1\cdot}\approx(0.5534,\ -0.0584,\ -0.4950),\qquad C_{1\cdot}\approx(0.1341,\ -0.2541,\ 0.1200)`)}
+        <p><b>代入 {m('t=1')}</b>（{m(t`e^{\lambda_1}\approx0.8953`)}，{m(t`e^{\lambda_2}\approx0.7487`)}）：</p>
+        {d(t`\begin{aligned}
+          p_{11}(1)&=0.3125+0.5534\times0.8953+0.1341\times0.7487\approx0.9084\\
+          p_{12}(1)&=0.3125-0.0584\times0.8953-0.2541\times0.7487\approx0.0700\\
+          p_{13}(1)&=0.375-0.4950\times0.8953+0.1200\times0.7487\approx0.0217
+        \end{aligned}`)}
+        <p>检查：{m(t`0.9084+0.0700+0.0217\approx1`)}。</p>
+        <Note>课件把特征方程写成 {m(t`\lambda(\lambda+0.08)(\lambda+0.32)=0`)}，展开后一次项系数是 {m(t`0.0256`)}，而正确值是 {m(t`0.032`)}，所以特征值 {m(t`-0.08,-0.32`)} 是错的，后面的 {m('B,C')} 和最终答案 {m(t`(0.9102,0.0692,0.0206)`)} 也随之有误。正确答案约为 {m(t`(0.9084,0.0700,0.0217)`)}（已用矩阵指数直接验算）。平稳分布 {m(t`(0.3125,0.3125,0.375)`)} 是对的。</Note>
       </>,
     },
   ],

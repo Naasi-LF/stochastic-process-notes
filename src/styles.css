@@ -266,6 +266,33 @@ a.catalog-row:hover { color: var(--red); background: #f2ebe2; }
 
 #notes { margin-bottom: .95rem; }
 
+
+.topic p.key-idea {
+  margin-top: .7rem;
+  padding: .5rem .85rem;
+  border-inline-start: 3px solid var(--red);
+  background: #f1ebe1;
+}
+.key-idea b, .caution b {
+  margin-inline-end: .55rem;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.topic p.caution {
+  margin-top: .8rem;
+  padding: .45rem .8rem;
+  border: 1px dashed var(--strong-rule);
+  font-size: 1.02rem;
+}
+
+.note-figure { max-width: 40rem; margin-block: .8rem .4rem; color: var(--red); }
+.note-figure svg { display: block; width: 100%; height: auto; font-family: var(--latin); }
+.note-figure figcaption { margin-top: .3rem; color: var(--muted); font-size: .98rem; line-height: 1.6; }
+
+.method-steps .formula { margin-block: .4rem; }
+
+
 .exercise ol { margin: .45rem 0 0; padding-inline-start: 1.7rem; }
 .exercise li + li { margin-top: .28rem; }
 
@@ -359,6 +386,7 @@ a.catalog-row:hover { color: var(--red); background: #f2ebe2; }
   .exercise ol { padding-inline-start: 1.3rem; }
   .formula { font-size: .95rem; }
   .formula > .katex-display { padding-inline: .5rem; }
+  .topic p.caution { font-size: .98rem; }
 }
 
 @media (max-width: 23rem) {
