@@ -143,7 +143,7 @@ export function App({ chapter }) {
       <a className="skip-link" href="#chapter-title">跳到正文</a>
       <header className="masthead frame">
         <nav className="course-links" aria-label="课程切换">
-          <a href="./index.html" className="wordmark" aria-current={!isOptimization ? 'true' : undefined}>随机过程</a>
+          <a href={'./' + stochasticChapters[0].file} className="wordmark" aria-current={!isOptimization ? 'true' : undefined}>随机过程</a>
           <a href={'./' + optimizationChapters[0].file} className="wordmark" aria-current={isOptimization ? 'true' : undefined}>非线性最优化</a>
         </nav>
         <nav className="masthead-links" aria-label="本章导航">
