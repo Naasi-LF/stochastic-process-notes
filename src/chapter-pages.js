@@ -12,6 +12,8 @@ export const optimizationChapters = [
   { key: 'optimizationBasics', file: 'optimization-basics.html', name: '最优化基础' },
   { key: 'lineSearch', file: 'line-search.html', name: '线搜索' },
   { key: 'newton', file: 'newton.html', name: '最速下降与牛顿法' },
+  { key: 'conjugateGradient', file: 'conjugate-gradient.html', name: '共轭梯度法' },
+  { key: 'quasiNewton', file: 'quasi-newton.html', name: '拟牛顿法' },
 ];
 
 export const chapterPages = [...stochasticChapters, queuePage, ...optimizationChapters];

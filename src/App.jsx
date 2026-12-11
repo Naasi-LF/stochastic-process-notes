@@ -8,8 +8,10 @@ import { queueing } from './queueing.jsx';
 import { optimizationBasics } from './optimization-basics.jsx';
 import { lineSearch } from './line-search.jsx';
 import { newton } from './newton.jsx';
+import { conjugateGradient } from './conjugate-gradient.jsx';
+import { quasiNewton } from './quasi-newton.jsx';
 
-const contents = { probability, processes, poisson, discrete, continuous, queueing, optimizationBasics, lineSearch, newton };
+const contents = { probability, processes, poisson, discrete, continuous, queueing, optimizationBasics, lineSearch, newton, conjugateGradient, quasiNewton };
 const stochasticCatalog = [
   ...stochasticChapters,
   { name: '平稳随机过程' },
